@@ -1,8 +1,15 @@
 name: Arbeitslosenclient bauen
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: true
 
 jobs:
   windows:
@@ -10,6 +17,7 @@ jobs:
     timeout-minutes: 120
     env:
       PYTHONUTF8: 1
+      APP_VERSION: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,16 +48,33 @@ jobs:
           python rebrand.py src
           cp src/packages/app-lib/.env.prod src/packages/app-lib/.env
 
-      - name: Bauen
+      - name: Bauen und signieren
         shell: bash
         working-directory: src
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           corepack enable
           pnpm install
-          pnpm --filter=@modrinth/app run tauri build --bundles nsis
+          pnpm --filter=@modrinth/app run tauri build --bundles nsis --config tauri-release.conf.json
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Arbeitslosenclient-Setup
-          path: src/target/release/bundle/nsis/*-setup.exe
-          if-no-files-found: error
+      - name: Release veröffentlichen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp src/target/release/bundle/nsis/*-setup.exe Arbeitslosenclient-Setup.exe
+          cp src/target/release/bundle/nsis/*-setup.exe.sig Arbeitslosenclient-Setup.exe.sig
+          python - <<'PY'
+          import json, os, datetime
+          v, repo = os.environ["APP_VERSION"], os.environ["GITHUB_REPOSITORY"]
+          json.dump({
+              "version": v,
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "platforms": {"windows-x86_64": {
+                  "signature": open("Arbeitslosenclient-Setup.exe.sig").read().strip(),
+                  "url": f"https://github.com/{repo}/releases/download/v{v}/Arbeitslosenclient-Setup.exe"}},
+          }, open("latest.json", "w"))
+          PY
+          gh release create "v$APP_VERSION" Arbeitslosenclient-Setup.exe latest.json --title "Version $APP_VERSION" --notes "Automatisch gebaut" --latest
