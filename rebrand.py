@@ -36,8 +36,8 @@ for f in ["apps/app/tauri.conf.json", "apps/app/tauri.macos.conf.json", "apps/ap
         "windows": {"installMode": "quiet"}}}}, indent=2))
 sub("apps/app/src/main.rs", "Loading Modrinth App!", f"Loading {NAME}!")
 sub("apps/app/src/main.rs", "required to run Modrinth App.", f"required to run {NAME}.")
-sub("packages/app-lib/src/lib.rs", "modrinth/theseus/", "arbeitslosenclient/")
-sub("packages/app-lib/src/lib.rs", "support@modrinth.com", "private fork")
+sub("packages/app-lib/src/lib.rs", "modrinth/theseus/", f"{REPO}/")
+sub("packages/app-lib/src/lib.rs", "support@modrinth.com", f"https://github.com/{REPO}")
 
 # --- Tracking aus
 sub("packages/app-lib/src/api/analytics.rs",
@@ -149,7 +149,7 @@ check = "apps/app-frontend/src/features/onboarding/checklist.vue"
 sub(check, r"\t{\n\t\tid: 'login-modrinth',.*?\n\t},\n", "", count=1, regex=True)
 sub(check, 'v-if="isReady && showChecklist"',
     'v-if="isReady && showChecklist && !(hasCreatedInstance && hasLoggedIntoMinecraft)"')
-sub("apps/app/src/api/auth.rs", "Sign into Modrinth", "Bei Microsoft anmelden")
+sub("apps/app/src/api/auth.rs", "Sign into Modrinth", "Microsoft")
 
 # --- Design-Studio, Startseite, Logo
 STUDIO = {}
@@ -159,28 +159,28 @@ export type Widget = 'hero' | 'instances' | 'note' | 'clock'
 export const ALL_WIDGETS: Widget[] = ['hero', 'instances', 'note', 'clock']
 
 export const THEMES = {
-	kohle: ['#080606', '#100b0b', '#1a1111', '#261718', '#43242a'],
-	mitternacht: ['#060912', '#0a1020', '#111a2e', '#1a2540', '#2e3d66'],
-	graphit: ['#0c0c0d', '#141416', '#1e1e21', '#29292e', '#45454d'],
-	wald: ['#060a07', '#0b120d', '#121d15', '#1b2b20', '#2f4a37'],
+	coal: ['#080606', '#100b0b', '#1a1111', '#261718', '#43242a'],
+	midnight: ['#060912', '#0a1020', '#111a2e', '#1a2540', '#2e3d66'],
+	graphite: ['#0c0c0d', '#141416', '#1e1e21', '#29292e', '#45454d'],
+	forest: ['#060a07', '#0b120d', '#121d15', '#1b2b20', '#2f4a37'],
 } as const
 
 export const FONTS = {
+	angular: "Bahnschrift, 'Segoe UI', sans-serif",
 	standard: '',
-	kantig: "Bahnschrift, 'Segoe UI', sans-serif",
 	terminal: 'Consolas, monospace',
-	klassisch: 'Georgia, serif',
+	classic: 'Georgia, serif',
 	comic: "'Comic Sans MS', cursive",
 } as const
 
 export interface Design {
 	theme: keyof typeof THEMES
 	accent: string
-	corners: 'block' | 'soft' | 'round'
+	corners: 'cut' | 'block' | 'soft' | 'round'
 	font: keyof typeof FONTS
 	scale: number
 	nav: 'bottom' | 'left' | 'top'
-	sidebar: boolean
+	pinned: boolean
 	anim: 'off' | 'fast' | 'normal' | 'slow'
 	dim: number
 	compact: boolean
@@ -188,13 +188,13 @@ export interface Design {
 }
 
 export const DEFAULTS: Design = {
-	theme: 'kohle',
+	theme: 'coal',
 	accent: '#ff2b2b',
-	corners: 'soft',
-	font: 'standard',
+	corners: 'cut',
+	font: 'angular',
 	scale: 16,
 	nav: 'bottom',
-	sidebar: true,
+	pinned: false,
 	anim: 'normal',
 	dim: 70,
 	compact: false,
@@ -202,10 +202,10 @@ export const DEFAULTS: Design = {
 }
 
 export const BUILTIN: Record<string, Partial<Design>> = {
-	Signalrot: { theme: 'kohle', accent: '#ff2b2b', corners: 'soft', font: 'standard' },
-	Nachtschicht: { theme: 'mitternacht', accent: '#4cc9f0', corners: 'round', font: 'standard' },
-	Feierabend: { theme: 'graphit', accent: '#ffb020', corners: 'round', font: 'kantig' },
-	Blockwelt: { theme: 'wald', accent: '#8ee05a', corners: 'block', font: 'terminal' },
+	signal: { theme: 'coal', accent: '#ff2b2b', corners: 'cut', font: 'angular' },
+	night: { theme: 'midnight', accent: '#4cc9f0', corners: 'round', font: 'standard' },
+	evening: { theme: 'graphite', accent: '#ffb020', corners: 'soft', font: 'standard' },
+	blocks: { theme: 'forest', accent: '#8ee05a', corners: 'block', font: 'terminal' },
 }
 
 // Alles, was aus Speicher oder Share-Code kommt, landet im CSS und wird deshalb geprüft.
@@ -218,11 +218,11 @@ export function sanitize(input: unknown): Design {
 	return {
 		theme: pick(v.theme, Object.keys(THEMES) as Design['theme'][], DEFAULTS.theme),
 		accent: /^#[0-9a-f]{6}$/i.test(String(v.accent)) ? String(v.accent) : DEFAULTS.accent,
-		corners: pick(v.corners, ['block', 'soft', 'round'] as const, DEFAULTS.corners),
+		corners: pick(v.corners, ['cut', 'block', 'soft', 'round'] as const, DEFAULTS.corners),
 		font: pick(v.font, Object.keys(FONTS) as Design['font'][], DEFAULTS.font),
 		scale: num(v.scale, 13, 19, DEFAULTS.scale),
 		nav: pick(v.nav, ['bottom', 'left', 'top'] as const, DEFAULTS.nav),
-		sidebar: typeof v.sidebar === 'boolean' ? v.sidebar : DEFAULTS.sidebar,
+		pinned: v.pinned === true,
 		anim: pick(v.anim, ['off', 'fast', 'normal', 'slow'] as const, DEFAULTS.anim),
 		dim: num(v.dim, 20, 95, DEFAULTS.dim),
 		compact: v.compact === true,
@@ -252,7 +252,7 @@ function write(key: string, value: unknown): boolean {
 	}
 }
 
-export const design = reactive<Design>(sanitize(read('al-design', DEFAULTS)))
+export const design = reactive<Design>(sanitize(read('al-design-2', DEFAULTS)))
 export const extra = reactive({
 	background: read('al-background', ''),
 	note: read('al-note', ''),
@@ -314,6 +314,14 @@ function css(): string {
 	out += `html { font-size: ${design.scale}px !important; }`
 	const font = FONTS[design.font]
 	if (font) out += `body, body *:not(code):not(pre):not(.xterm *) { font-family: ${font} !important; }`
+	if (design.corners === 'cut') {
+		const cut = (px: number) =>
+			`clip-path: polygon(0 0, calc(100% - ${px}px) 0, 100% ${px}px, 100% 100%, ${px}px 100%, 0 calc(100% - ${px}px));`
+		out += '*, *::before, *::after { border-radius: 2px !important; }'
+		out += `.al-widget, .al-box { ${cut(22)} } .al-play, .al-btn, .al-button, .al-row button { ${cut(10)} }`
+	}
+	// eigene Hintergrundtextur
+	out += `html:root .app-contents { background-image: radial-gradient(ellipse at 100% 0%, ${a}26, transparent 55%), repeating-linear-gradient(135deg, transparent 0 22px, #ffffff05 22px 23px) !important; }`
 	if (design.corners === 'block') out += '*, *::before, *::after { border-radius: 0 !important; }'
 	if (design.corners === 'round') out += 'button, input, select, .card-surface { border-radius: 999px !important; } textarea { border-radius: 1.5rem !important; }'
 	if (design.anim !== 'normal') {
@@ -322,24 +330,43 @@ function css(): string {
 		if (design.anim === 'off') out += '*, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }'
 	}
 
-	// Navigation als Leiste unten oder oben
-	if (design.nav !== 'left') {
+	// Navigation: eigene Leiste unten, oben oder links
+	if (design.nav === 'left') {
+		out += `html:root .app-grid-layout, html:root .app-contents { --left-bar-width: 6rem !important; }
+		html:root .app-grid-navbar { align-items: center; }
+		html:root .app-grid-navbar .al-quick { display: flex; flex-direction: column; flex: 1; min-height: 0; }`
+	} else {
 		const bottom = design.nav === 'bottom'
 		out += `html:root .app-grid-layout, html:root .app-contents { --left-bar-width: 0px !important; }
 		html:root .app-grid-navbar {
 			position: fixed !important; z-index: 20; left: 50%; transform: translateX(-50%);
 			${bottom ? 'bottom: 0.5rem;' : 'top: calc(var(--top-bar-height) + 0.4rem);'}
-			width: max-content !important; max-width: 96vw; flex-direction: row !important; align-items: center;
-			padding: 0.35rem !important; border: 1px solid var(--surface-5); border-radius: var(--radius-xl);
+			width: max-content !important; max-width: 98vw; flex-direction: row !important; align-items: center;
+			padding: 0.35rem !important; border: 1px solid var(--surface-5); border-bottom: 3px solid var(--color-brand);
 		}
-		html:root .app-grid-navbar div { display: flex; flex-direction: row !important; align-items: center; }
+		html:root .app-grid-navbar .al-quick { display: none; }
 		html:root .app-contents {
-			${bottom ? 'bottom: 4.5rem !important; height: calc(100vh - var(--top-bar-height) - 4.5rem) !important;' : 'top: calc(var(--top-bar-height) + 4.5rem) !important; height: calc(100vh - var(--top-bar-height) - 4.5rem) !important;'}
-			border-radius: 0 !important;
+			${bottom ? '' : 'top: calc(var(--top-bar-height) + 4.8rem) !important;'}
+			${bottom ? 'bottom: 4.8rem !important;' : ''}
+			height: calc(100vh - var(--top-bar-height) - 4.8rem) !important; border-radius: 0 !important;
 		}`
 	}
-	if (!design.sidebar) {
-		out += 'html:root .app-contents { grid-template-columns: 1fr 0px !important; --right-bar-width: 0px !important; } html:root .app-sidebar { display: none !important; }'
+
+	// Kontobereich: standardmäßig ein ausklappbares Fenster statt fester Seitenleiste.
+	// Seiten mit Filtern (z. B. Entdecken) bekommen diese links.
+	if (!design.pinned) {
+		const filters = '.app-contents:has(#sidebar-teleport-target:not(:empty))'
+		out += `html:root .app-contents { grid-template-columns: 1fr 0px !important; --right-bar-width: 0px !important; }
+		html:root .app-sidebar { display: none !important; }
+		html:root ${filters} { grid-template-columns: 18.75rem 1fr !important; }
+		html:root ${filters} .app-sidebar { display: flex !important; grid-column: 1; grid-row: 1; width: 18.75rem !important; border-left: 0; border-right: 1px solid var(--surface-5); }
+		html:root ${filters} .app-viewport { grid-column: 2; grid-row: 1; }
+		html:root[data-al-account] .app-sidebar {
+			display: flex !important; position: fixed !important; z-index: 40; right: 0.75rem; left: auto;
+			top: calc(var(--top-bar-height) + 0.75rem); bottom: 5.5rem; width: 19rem !important; height: auto !important;
+			border: 1px solid var(--color-brand); box-shadow: 0 1rem 3rem #000c;
+		}
+		html:root[data-al-account] .sidebar-default-content { display: flex !important; }`
 	}
 	if (extra.background.startsWith('data:image/')) {
 		const d = Math.round((design.dim / 100) * 255)
@@ -351,10 +378,10 @@ function css(): string {
 }
 
 function render() {
-	let style = document.getElementById('al-design')
+	let style = document.getElementById('al-design-2')
 	if (!style) {
 		style = document.createElement('style')
-		style.id = 'al-design'
+		style.id = 'al-design-2'
 		document.head.appendChild(style)
 	}
 	style.textContent = css()
@@ -363,7 +390,7 @@ function render() {
 watch(
 	design,
 	() => {
-		write('al-design', design)
+		write('al-design-2', design)
 		render()
 	},
 	{ deep: true },
@@ -384,116 +411,83 @@ STUDIO["text.ts"] = r'''import { computed } from 'vue'
 
 import i18n from '@/i18n.config'
 
-const de = {
-	studio: 'Design-Studio',
-	language: 'Sprache',
-	presets: 'Vorlagen',
-	theme: 'Hintergrundfarbe',
-	accent: 'Akzentfarbe',
-	corners: 'Ecken',
-	block: 'Blockig',
-	soft: 'Weich',
-	round: 'Rund',
-	font: 'Schriftart',
-	scale: 'Größe der Oberfläche',
-	nav: 'Position der Navigation',
-	bottom: 'Unten',
-	left: 'Links',
-	top: 'Oben',
-	sidebar: 'Rechte Seitenleiste anzeigen (dort ist dein Minecraft-Konto)',
-	anim: 'Animationen',
-	off: 'Aus',
-	fast: 'Schnell',
-	normal: 'Normal',
-	slow: 'Langsam',
-	background: 'Eigenes Hintergrundbild',
-	remove: 'Entfernen',
-	dim: 'Abdunkeln',
-	tooBig: 'Das Bild konnte nicht gespeichert werden.',
-	compact: 'Kompakte Startseite',
-	save: 'Speichern',
-	presetName: 'Name deiner Vorlage',
-	share: 'Design teilen',
-	copy: 'Code kopieren',
-	copied: 'Kopiert',
-	paste: 'Code hier einfügen',
-	import: 'Importieren',
-	badCode: 'Der Code ist ungültig.',
-	reset: 'Alles zurücksetzen',
-	edit: 'Startseite bearbeiten',
-	done: 'Fertig',
-	add: 'Hinzufügen',
-	play: 'Spielen',
-	lastPlayed: 'Zuletzt gespielt',
-	noInstance: 'Noch keine Instanz. Erstelle unten deine erste.',
-	hero: 'Weiterspielen',
-	instances: 'Deine Instanzen',
-	note: 'Notizzettel',
-	clock: 'Uhr',
-	notePlaceholder: 'Koordinaten, Pläne, alles Mögliche …',
-	earlier: 'Nach vorne',
-	later: 'Nach hinten',
+// Neue Sprache: einfach eine Datei in ./locales anlegen (z. B. sv-SE.json).
+// Fehlende Texte kommen automatisch aus en-US.
+const files = import.meta.glob<Record<string, string>>('./locales/*.json', {
+	eager: true,
+	import: 'default',
+})
+
+export const LANGUAGES = Object.entries(files).map(([path, texts]) => ({
+	code: path.slice('./locales/'.length, -'.json'.length),
+	name: texts._name,
+}))
+
+export const english = files['./locales/en-US.json']
+export const studioTexts = (code: string) => files[`./locales/${code}.json`] ?? {}
+
+export const t = computed(() => {
+	const own = studioTexts(String(i18n.global.locale.value))
+	const filled = Object.fromEntries(Object.entries(own).filter(([, value]) => value))
+	return { ...english, ...filled } as Record<string, string>
+})
+'''
+STUDIO["coverage.ts"] = r'''// Berechnet aus den vorhandenen Übersetzungsdateien, wie viel je Sprache übersetzt ist.
+import { english, studioTexts } from './text'
+
+// App-Texte stehen unter "message", die gemeinsamen UI-Texte unter "defaultMessage"
+type Messages = Record<string, { message?: string; defaultMessage?: string }>
+
+const appFiles = import.meta.glob<string>('../locales/*/index.json', {
+	eager: true,
+	query: '?url',
+	import: 'default',
+})
+const uiFiles = import.meta.glob<string>('../../../../packages/ui/src/locales/*/index.json', {
+	eager: true,
+	query: '?url',
+	import: 'default',
+})
+
+async function load(url: string | undefined): Promise<Messages> {
+	if (!url) return {}
+	const response = await fetch(url)
+	return response.ok ? response.json() : {}
 }
 
-const en: typeof de = {
-	studio: 'Design studio',
-	language: 'Language',
-	presets: 'Presets',
-	theme: 'Background color',
-	accent: 'Accent color',
-	corners: 'Corners',
-	block: 'Blocky',
-	soft: 'Soft',
-	round: 'Round',
-	font: 'Font',
-	scale: 'Interface size',
-	nav: 'Navigation position',
-	bottom: 'Bottom',
-	left: 'Left',
-	top: 'Top',
-	sidebar: 'Show right sidebar (your Minecraft account lives there)',
-	anim: 'Animations',
-	off: 'Off',
-	fast: 'Fast',
-	normal: 'Normal',
-	slow: 'Slow',
-	background: 'Custom background image',
-	remove: 'Remove',
-	dim: 'Dimming',
-	tooBig: 'The image could not be saved.',
-	compact: 'Compact home page',
-	save: 'Save',
-	presetName: 'Name of your preset',
-	share: 'Share design',
-	copy: 'Copy code',
-	copied: 'Copied',
-	paste: 'Paste code here',
-	import: 'Import',
-	badCode: 'That code is not valid.',
-	reset: 'Reset everything',
-	edit: 'Edit home page',
-	done: 'Done',
-	add: 'Add',
-	play: 'Play',
-	lastPlayed: 'Last played',
-	noInstance: 'No instance yet. Create your first one below.',
-	hero: 'Keep playing',
-	instances: 'Your instances',
-	note: 'Sticky note',
-	clock: 'Clock',
-	notePlaceholder: 'Coordinates, plans, anything …',
-	earlier: 'Move earlier',
-	later: 'Move later',
-}
+const files = (code: string) =>
+	Promise.all([
+		load(appFiles[`../locales/${code}/index.json`]),
+		load(uiFiles[`../../../../packages/ui/src/locales/${code}/index.json`]),
+	])
 
-export const t = computed(() => (String(i18n.global.locale.value).startsWith('de') ? de : en))
+export async function coverage(code: string): Promise<number> {
+	const base = await files('en-US')
+	const own = code === 'en-US' ? base : await files(code)
+	let total = 0
+	let done = 0
+	base.forEach((messages, index) => {
+		for (const key of Object.keys(messages)) {
+			total++
+			const entry = own[index][key]
+			if (entry?.message || entry?.defaultMessage) done++
+		}
+	})
+	const studio = studioTexts(code)
+	for (const key of Object.keys(english)) {
+		total++
+		if (studio[key]) done++
+	}
+	return total ? Math.floor((done / total) * 100) : 0
+}
 '''
 STUDIO["StudioPage.vue"] = r'''<script setup lang="ts">
 import { PaintbrushIcon } from '@modrinth/assets'
-import { ref } from 'vue'
+import { invoke } from '@tauri-apps/api/core'
+import { onMounted, reactive, ref } from 'vue'
 
 import { get, set } from '@/helpers/settings.ts'
-import i18n, { setLocale } from '@/i18n.config'
+import i18n from '@/i18n.config'
 import { useRootBreadcrumb } from '@/shared/breadcrumbs'
 
 import {
@@ -508,12 +502,13 @@ import {
 	setBackground,
 	THEMES,
 } from './store'
-import { t } from './text'
+import { coverage } from './coverage'
+import { LANGUAGES, t } from './text'
 
 useRootBreadcrumb({
 	slot: 'root',
 	id: 'studio',
-	label: 'Design-Studio',
+	label: t.value.studio,
 	to: '/studio',
 	visual: { type: 'icon', component: PaintbrushIcon },
 })
@@ -523,10 +518,19 @@ const presetName = ref('')
 const code = ref('')
 const message = ref('')
 
+const percent = reactive<Record<string, number>>({})
+const repo = 'https://github.com/__REPO__'
+
+onMounted(async () => {
+	for (const language of LANGUAGES) percent[language.code] = await coverage(language.code)
+})
+
+// Speichern und neu starten, damit wirklich jeder Text in der neuen Sprache erscheint
 async function chooseLanguage(locale: string) {
-	await setLocale(locale)
+	if (locale === i18n.global.locale.value) return
 	const settings = await get()
 	await set({ ...settings, locale })
+	await invoke('restart_app')
 }
 
 function chooseImage(event: Event) {
@@ -579,15 +583,17 @@ function reset() {
 		<section class="al-box">
 			<h2>{{ t.language }}</h2>
 			<div class="al-row">
-				<button type="button" :class="{ on: String(i18n.global.locale.value).startsWith('de') }" @click="chooseLanguage('de-DE')">Deutsch</button>
-				<button type="button" :class="{ on: i18n.global.locale.value === 'en-US' }" @click="chooseLanguage('en-US')">English</button>
+				<button v-for="language in LANGUAGES" :key="language.code" type="button" :class="{ on: i18n.global.locale.value === language.code }" @click="chooseLanguage(language.code)">
+					{{ language.name }} · {{ percent[language.code] ?? '…' }} %
+				</button>
 			</div>
+			<p class="m-0 text-sm text-secondary">% {{ t.translated }}. {{ t.restartHint }}</p>
 		</section>
 
 		<section class="al-box">
 			<h2>{{ t.presets }}</h2>
 			<div class="al-row">
-				<button v-for="(preset, name) in BUILTIN" :key="name" type="button" @click="applyDesign(preset)">{{ name }}</button>
+				<button v-for="(preset, name) in BUILTIN" :key="name" type="button" @click="applyDesign(preset)">{{ t['preset_' + name] }}</button>
 				<span v-for="(preset, name) in extra.presets" :key="'own-' + name" class="al-row">
 					<button type="button" @click="applyDesign(preset)">{{ name }}</button>
 					<button type="button" :aria-label="t.remove + ' ' + name" @click="delete extra.presets[name]">×</button>
@@ -602,7 +608,7 @@ function reset() {
 		<section class="al-box">
 			<h2>{{ t.theme }}</h2>
 			<div class="al-row">
-				<button v-for="(colors, name) in THEMES" :key="name" type="button" :class="{ on: design.theme === name }" :style="{ background: colors[2] }" @click="design.theme = name">{{ name }}</button>
+				<button v-for="(colors, name) in THEMES" :key="name" type="button" :class="{ on: design.theme === name }" :style="{ background: colors[2] }" @click="design.theme = name">{{ t['theme_' + name] }}</button>
 			</div>
 			<h2>{{ t.accent }}</h2>
 			<div class="al-row">
@@ -620,11 +626,11 @@ function reset() {
 		<section class="al-box">
 			<h2>{{ t.corners }}</h2>
 			<div class="al-row">
-				<button v-for="value in (['block', 'soft', 'round'] as const)" :key="value" type="button" :class="{ on: design.corners === value }" @click="design.corners = value">{{ t[value] }}</button>
+				<button v-for="value in (['cut', 'block', 'soft', 'round'] as const)" :key="value" type="button" :class="{ on: design.corners === value }" @click="design.corners = value">{{ t[value] }}</button>
 			</div>
 			<h2>{{ t.font }}</h2>
 			<div class="al-row">
-				<button v-for="(family, name) in FONTS" :key="name" type="button" :class="{ on: design.font === name }" @click="design.font = name">{{ name }}</button>
+				<button v-for="(family, name) in FONTS" :key="name" type="button" :class="{ on: design.font === name }" @click="design.font = name">{{ t['font_' + name] }}</button>
 			</div>
 			<h2>{{ t.scale }}</h2>
 			<div class="al-row">
@@ -637,7 +643,7 @@ function reset() {
 			<div class="al-row">
 				<button v-for="value in (['bottom', 'left', 'top'] as const)" :key="value" type="button" :class="{ on: design.nav === value }" @click="design.nav = value">{{ t[value] }}</button>
 			</div>
-			<label class="al-row"><input v-model="design.sidebar" type="checkbox" />{{ t.sidebar }}</label>
+			<label class="al-row"><input v-model="design.pinned" type="checkbox" />{{ t.pinned }}</label>
 			<label class="al-row"><input v-model="design.compact" type="checkbox" />{{ t.compact }}</label>
 			<h2>{{ t.anim }}</h2>
 			<div class="al-row">
@@ -653,6 +659,14 @@ function reset() {
 				<button type="button" @click="runImport">{{ t.import }}</button>
 			</div>
 			<p v-if="message" role="status" class="m-0">{{ message }}</p>
+		</section>
+
+		<section class="al-box">
+			<h2>{{ t.legal }}</h2>
+			<p class="m-0">{{ t.legalNotOfficial }}</p>
+			<p class="m-0">{{ t.legalContent }}</p>
+			<p class="m-0">{{ t.legalLicense }}</p>
+			<a :href="repo" target="_blank" rel="noopener">{{ t.source }}: {{ repo }}</a>
 		</section>
 
 		<button type="button" class="al-button self-start" @click="reset">{{ t.reset }}</button>
@@ -689,7 +703,6 @@ function reset() {
 	background: var(--surface-4);
 	border: 2px solid transparent;
 	border-radius: var(--radius-md);
-	text-transform: capitalize;
 }
 .al-row button.on {
 	border-color: var(--color-brand);
@@ -858,11 +871,996 @@ function move(widget: Widget, step: number) {
 }
 </style>
 '''
+STUDIO["Dock.vue"] = r'''<script setup lang="ts">
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+
+import { t } from './text'
+
+defineProps<{ showSkins: boolean; showShots: boolean; offline: boolean }>()
+const emit = defineEmits<{ create: []; settings: [] }>()
+
+const route = useRoute()
+const accountOpen = ref(false)
+
+watch(accountOpen, (open) => document.documentElement.toggleAttribute('data-al-account', open))
+watch(
+	() => route.path,
+	() => (accountOpen.value = false),
+)
+onBeforeUnmount(() => document.documentElement.removeAttribute('data-al-account'))
+
+// eigene Symbole im blockigen Stil
+const icons = {
+	home: 'M4 11 12 4l8 7v9h-6v-6h-4v6H4z',
+	discover: 'M4 4h7v7H4zM13 13h7v7h-7zM16.5 3 21 7.5 16.5 12 12 7.5zM4 13h7v7H4z',
+	skins: 'M8 3h8v5H8zM6 9h12v7h-3v5h-6v-5H6z',
+	shots: 'M3 6h5l2-2h4l2 2h5v14H3zM9 10v6h6v-6z',
+	create: 'M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z',
+	studio: 'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',
+	settings: 'M3 5h10v3H3zM15 4h3v5h-3zM19 5h2v3h-2zM3 11h3v3H3zM8 10h3v5H8zM12 11h9v3h-9zM3 17h12v3H3zM17 16h3v5h-3z',
+	account: 'M7 3h10v9H7zM4 14h16v7H4z',
+}
+</script>
+
+<template>
+	<nav aria-label="Arbeitslosenclient">
+		<router-link to="/" class="al-item" :class="{ active: route.path === '/' }">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.home" /></svg><span>{{ t.home }}</span>
+		</router-link>
+		<router-link to="/browse/modpack" class="al-item" :class="{ active: route.path.startsWith('/browse') || route.path.startsWith('/project') }">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.discover" /></svg><span>{{ t.discover }}</span>
+		</router-link>
+		<router-link v-if="showSkins" to="/skins" class="al-item" :class="{ active: route.path === '/skins' }">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.skins" /></svg><span>{{ t.skins }}</span>
+		</router-link>
+		<router-link v-if="showShots" to="/screenshots" class="al-item" :class="{ active: route.path === '/screenshots' }">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.shots" fill-rule="evenodd" /></svg><span>{{ t.shots }}</span>
+		</router-link>
+		<button type="button" class="al-item al-create" :disabled="offline" @click="emit('create')">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.create" /></svg><span>{{ t.create }}</span>
+		</button>
+		<router-link to="/studio" class="al-item" :class="{ active: route.path === '/studio' }">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.studio" /></svg><span>{{ t.studio }}</span>
+		</router-link>
+		<button type="button" class="al-item" @click="emit('settings')">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.settings" /></svg><span>{{ t.settings }}</span>
+		</button>
+		<button type="button" class="al-item" :class="{ active: accountOpen }" :aria-pressed="accountOpen" @click="accountOpen = !accountOpen">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.account" /></svg><span>{{ accountOpen ? t.close : t.account }}</span>
+		</button>
+		<div class="al-quick"><slot /></div>
+	</nav>
+</template>
+
+<style scoped>
+.al-item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.2rem;
+	min-width: 4.6rem;
+	height: 3.6rem;
+	padding: 0 0.4rem;
+	cursor: pointer;
+	font-size: 0.7rem;
+	font-weight: 700;
+	white-space: nowrap;
+	color: var(--color-base);
+	background: transparent;
+	border: 0;
+	clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+	transition:
+		background 0.15s,
+		transform 0.15s;
+}
+.al-item:hover {
+	background: var(--surface-4);
+	transform: translateY(-2px);
+}
+.al-item.active {
+	color: var(--color-accent-contrast);
+	background: var(--color-brand);
+}
+.al-item.al-create {
+	color: var(--color-brand);
+}
+.al-item:disabled {
+	opacity: 0.4;
+}
+.al-item svg {
+	width: 1.35rem;
+	height: 1.35rem;
+	fill: currentColor;
+}
+</style>
+'''
+STUDIO["locales/de-DE.json"] = r'''{
+  "_name": "Deutsch",
+  "studio": "Design-Studio",
+  "language": "Sprache",
+  "presets": "Vorlagen",
+  "theme": "Hintergrundfarbe",
+  "accent": "Akzentfarbe",
+  "corners": "Ecken",
+  "cut": "Angeschnitten",
+  "block": "Blockig",
+  "soft": "Weich",
+  "round": "Rund",
+  "font": "Schriftart",
+  "scale": "Größe der Oberfläche",
+  "nav": "Position der Navigation",
+  "bottom": "Unten",
+  "left": "Links",
+  "top": "Oben",
+  "pinned": "Kontobereich immer anzeigen",
+  "anim": "Animationen",
+  "off": "Aus",
+  "fast": "Schnell",
+  "normal": "Normal",
+  "slow": "Langsam",
+  "background": "Eigenes Hintergrundbild",
+  "remove": "Entfernen",
+  "dim": "Abdunkeln",
+  "tooBig": "Das Bild konnte nicht gespeichert werden.",
+  "compact": "Kompakte Startseite",
+  "save": "Speichern",
+  "presetName": "Name deiner Vorlage",
+  "share": "Design teilen",
+  "copy": "Code kopieren",
+  "copied": "Kopiert",
+  "paste": "Code hier einfügen",
+  "import": "Importieren",
+  "badCode": "Der Code ist ungültig.",
+  "reset": "Alles zurücksetzen",
+  "edit": "Startseite bearbeiten",
+  "done": "Fertig",
+  "add": "Hinzufügen",
+  "play": "Spielen",
+  "lastPlayed": "Zuletzt gespielt",
+  "noInstance": "Noch keine Instanz. Erstelle deine erste.",
+  "hero": "Weiterspielen",
+  "instances": "Deine Instanzen",
+  "note": "Notizzettel",
+  "clock": "Uhr",
+  "notePlaceholder": "Koordinaten, Pläne, alles Mögliche …",
+  "earlier": "Nach vorne",
+  "later": "Nach hinten",
+  "home": "Start",
+  "discover": "Entdecken",
+  "skins": "Skins",
+  "shots": "Screenshots",
+  "create": "Neu",
+  "settings": "Einstellungen",
+  "account": "Konto",
+  "close": "Schließen",
+  "translated": "übersetzt",
+  "restartHint": "Der Client startet neu, um die Sprache zu übernehmen.",
+  "preset_signal": "Signalrot",
+  "preset_night": "Nachtschicht",
+  "preset_evening": "Feierabend",
+  "preset_blocks": "Blockwelt",
+  "theme_coal": "Kohle",
+  "theme_midnight": "Mitternacht",
+  "theme_graphite": "Graphit",
+  "theme_forest": "Wald",
+  "font_angular": "Kantig",
+  "font_standard": "Standard",
+  "font_terminal": "Terminal",
+  "font_classic": "Klassisch",
+  "font_comic": "Comic",
+  "legal": "Rechtliches",
+  "legalNotOfficial": "Arbeitslosenclient ist ein inoffizieller Launcher eines Drittanbieters. Er steht in keiner Verbindung zu Modrinth (Rinth, Inc.), Mojang oder Microsoft. KEIN OFFIZIELLES MINECRAFT-PRODUKT.",
+  "legalContent": "Mods, Modpacks, Ressourcenpakete und Shader werden über die Modrinth-API bereitgestellt. Sie gehören ihren Autoren; beachte die Lizenz auf der jeweiligen Projektseite.",
+  "legalLicense": "Basiert auf dem Quellcode der Modrinth App, wurde verändert und steht unter GPL-3.0. Ohne Gewährleistung.",
+  "source": "Quellcode"
+}'''
+STUDIO["locales/en-US.json"] = r'''{
+  "_name": "English",
+  "studio": "Design studio",
+  "language": "Language",
+  "presets": "Presets",
+  "theme": "Background color",
+  "accent": "Accent color",
+  "corners": "Corners",
+  "cut": "Cut",
+  "block": "Blocky",
+  "soft": "Soft",
+  "round": "Round",
+  "font": "Font",
+  "scale": "Interface size",
+  "nav": "Navigation position",
+  "bottom": "Bottom",
+  "left": "Left",
+  "top": "Top",
+  "pinned": "Keep account panel always open",
+  "anim": "Animations",
+  "off": "Off",
+  "fast": "Fast",
+  "normal": "Normal",
+  "slow": "Slow",
+  "background": "Custom background image",
+  "remove": "Remove",
+  "dim": "Dimming",
+  "tooBig": "The image could not be saved.",
+  "compact": "Compact home page",
+  "save": "Save",
+  "presetName": "Name of your preset",
+  "share": "Share design",
+  "copy": "Copy code",
+  "copied": "Copied",
+  "paste": "Paste code here",
+  "import": "Import",
+  "badCode": "That code is not valid.",
+  "reset": "Reset everything",
+  "edit": "Edit home page",
+  "done": "Done",
+  "add": "Add",
+  "play": "Play",
+  "lastPlayed": "Last played",
+  "noInstance": "No instance yet. Create your first one.",
+  "hero": "Keep playing",
+  "instances": "Your instances",
+  "note": "Sticky note",
+  "clock": "Clock",
+  "notePlaceholder": "Coordinates, plans, anything …",
+  "earlier": "Move earlier",
+  "later": "Move later",
+  "home": "Home",
+  "discover": "Discover",
+  "skins": "Skins",
+  "shots": "Screenshots",
+  "create": "New",
+  "settings": "Settings",
+  "account": "Account",
+  "close": "Close",
+  "translated": "translated",
+  "restartHint": "The client restarts to apply the language.",
+  "preset_signal": "Signal red",
+  "preset_night": "Night shift",
+  "preset_evening": "After hours",
+  "preset_blocks": "Block world",
+  "theme_coal": "Coal",
+  "theme_midnight": "Midnight",
+  "theme_graphite": "Graphite",
+  "theme_forest": "Forest",
+  "font_angular": "Angular",
+  "font_standard": "Standard",
+  "font_terminal": "Terminal",
+  "font_classic": "Classic",
+  "font_comic": "Comic",
+  "legal": "Legal",
+  "legalNotOfficial": "Arbeitslosenclient is an unofficial third-party launcher. It is not affiliated with Modrinth (Rinth, Inc.), Mojang or Microsoft. NOT AN OFFICIAL MINECRAFT PRODUCT.",
+  "legalContent": "Mods, modpacks, resource packs and shaders are provided through the Modrinth API. They belong to their authors; check the license on each project page.",
+  "legalLicense": "Based on the source code of the Modrinth App, modified, and licensed under GPL-3.0. No warranty.",
+  "source": "Source code"
+}'''
+STUDIO["locales/es-ES.json"] = r'''{
+  "_name": "Español",
+  "studio": "Estudio de diseño",
+  "language": "Idioma",
+  "presets": "Plantillas",
+  "theme": "Color de fondo",
+  "accent": "Color de acento",
+  "corners": "Esquinas",
+  "cut": "Cortadas",
+  "block": "Rectas",
+  "soft": "Suaves",
+  "round": "Redondas",
+  "font": "Fuente",
+  "scale": "Tamaño de la interfaz",
+  "nav": "Posición de la navegación",
+  "bottom": "Abajo",
+  "left": "Izquierda",
+  "top": "Arriba",
+  "pinned": "Mostrar siempre el panel de cuenta",
+  "anim": "Animaciones",
+  "off": "Desactivadas",
+  "fast": "Rápidas",
+  "normal": "Normales",
+  "slow": "Lentas",
+  "background": "Imagen de fondo propia",
+  "remove": "Quitar",
+  "dim": "Oscurecer",
+  "tooBig": "No se pudo guardar la imagen.",
+  "compact": "Inicio compacto",
+  "save": "Guardar",
+  "presetName": "Nombre de tu plantilla",
+  "share": "Compartir diseño",
+  "copy": "Copiar código",
+  "copied": "Copiado",
+  "paste": "Pega el código aquí",
+  "import": "Importar",
+  "badCode": "El código no es válido.",
+  "reset": "Restablecer todo",
+  "edit": "Editar inicio",
+  "done": "Listo",
+  "add": "Añadir",
+  "play": "Jugar",
+  "lastPlayed": "Última partida",
+  "noInstance": "Aún no hay instancias. Crea la primera.",
+  "hero": "Seguir jugando",
+  "instances": "Tus instancias",
+  "note": "Nota",
+  "clock": "Reloj",
+  "notePlaceholder": "Coordenadas, planes, lo que sea …",
+  "earlier": "Mover antes",
+  "later": "Mover después",
+  "home": "Inicio",
+  "discover": "Explorar",
+  "skins": "Skins",
+  "shots": "Capturas",
+  "create": "Nueva",
+  "settings": "Ajustes",
+  "account": "Cuenta",
+  "close": "Cerrar",
+  "translated": "traducido",
+  "restartHint": "El cliente se reinicia para aplicar el idioma.",
+  "preset_signal": "Rojo señal",
+  "preset_night": "Turno de noche",
+  "preset_evening": "Fin de jornada",
+  "preset_blocks": "Mundo de bloques",
+  "theme_coal": "Carbón",
+  "theme_midnight": "Medianoche",
+  "theme_graphite": "Grafito",
+  "theme_forest": "Bosque",
+  "font_angular": "Angular",
+  "font_standard": "Estándar",
+  "font_terminal": "Terminal",
+  "font_classic": "Clásica",
+  "font_comic": "Cómic",
+  "legal": "Aviso legal",
+  "legalNotOfficial": "Arbeitslosenclient es un launcher no oficial de terceros. No está afiliado a Modrinth (Rinth, Inc.), Mojang ni Microsoft. NO ES UN PRODUCTO OFICIAL DE MINECRAFT.",
+  "legalContent": "Los mods, modpacks, paquetes de recursos y shaders se obtienen mediante la API de Modrinth. Pertenecen a sus autores; revisa la licencia de cada proyecto.",
+  "legalLicense": "Basado en el código fuente de Modrinth App, modificado y bajo licencia GPL-3.0. Sin garantía.",
+  "source": "Código fuente"
+}'''
+STUDIO["locales/fr-FR.json"] = r'''{
+  "_name": "Français",
+  "studio": "Studio de design",
+  "language": "Langue",
+  "presets": "Modèles",
+  "theme": "Couleur de fond",
+  "accent": "Couleur d’accent",
+  "corners": "Coins",
+  "cut": "Coupés",
+  "block": "Carrés",
+  "soft": "Doux",
+  "round": "Ronds",
+  "font": "Police",
+  "scale": "Taille de l’interface",
+  "nav": "Position de la navigation",
+  "bottom": "En bas",
+  "left": "À gauche",
+  "top": "En haut",
+  "pinned": "Toujours afficher le panneau du compte",
+  "anim": "Animations",
+  "off": "Désactivées",
+  "fast": "Rapides",
+  "normal": "Normales",
+  "slow": "Lentes",
+  "background": "Image de fond personnalisée",
+  "remove": "Retirer",
+  "dim": "Assombrissement",
+  "tooBig": "L’image n’a pas pu être enregistrée.",
+  "compact": "Accueil compact",
+  "save": "Enregistrer",
+  "presetName": "Nom de votre modèle",
+  "share": "Partager le design",
+  "copy": "Copier le code",
+  "copied": "Copié",
+  "paste": "Collez le code ici",
+  "import": "Importer",
+  "badCode": "Ce code n’est pas valide.",
+  "reset": "Tout réinitialiser",
+  "edit": "Modifier l’accueil",
+  "done": "Terminé",
+  "add": "Ajouter",
+  "play": "Jouer",
+  "lastPlayed": "Dernière partie",
+  "noInstance": "Aucune instance. Créez la première.",
+  "hero": "Reprendre",
+  "instances": "Vos instances",
+  "note": "Pense-bête",
+  "clock": "Horloge",
+  "notePlaceholder": "Coordonnées, projets, tout ce que vous voulez …",
+  "earlier": "Avancer",
+  "later": "Reculer",
+  "home": "Accueil",
+  "discover": "Découvrir",
+  "skins": "Skins",
+  "shots": "Captures",
+  "create": "Nouveau",
+  "settings": "Paramètres",
+  "account": "Compte",
+  "close": "Fermer",
+  "translated": "traduit",
+  "restartHint": "Le client redémarre pour appliquer la langue.",
+  "preset_signal": "Rouge signal",
+  "preset_night": "Équipe de nuit",
+  "preset_evening": "Après le travail",
+  "preset_blocks": "Monde en blocs",
+  "theme_coal": "Charbon",
+  "theme_midnight": "Minuit",
+  "theme_graphite": "Graphite",
+  "theme_forest": "Forêt",
+  "font_angular": "Anguleuse",
+  "font_standard": "Standard",
+  "font_terminal": "Terminal",
+  "font_classic": "Classique",
+  "font_comic": "Comic",
+  "legal": "Mentions légales",
+  "legalNotOfficial": "Arbeitslosenclient est un lanceur tiers non officiel, sans lien avec Modrinth (Rinth, Inc.), Mojang ou Microsoft. CECI N’EST PAS UN PRODUIT MINECRAFT OFFICIEL.",
+  "legalContent": "Les mods, modpacks, packs de ressources et shaders proviennent de l’API Modrinth. Ils appartiennent à leurs auteurs ; consultez la licence de chaque projet.",
+  "legalLicense": "Basé sur le code source de Modrinth App, modifié et distribué sous GPL-3.0. Sans garantie.",
+  "source": "Code source"
+}'''
+STUDIO["locales/it-IT.json"] = r'''{
+  "_name": "Italiano",
+  "studio": "Studio di design",
+  "language": "Lingua",
+  "presets": "Modelli",
+  "theme": "Colore di sfondo",
+  "accent": "Colore in evidenza",
+  "corners": "Angoli",
+  "cut": "Tagliati",
+  "block": "Squadrati",
+  "soft": "Morbidi",
+  "round": "Rotondi",
+  "font": "Carattere",
+  "scale": "Dimensione interfaccia",
+  "nav": "Posizione della navigazione",
+  "bottom": "In basso",
+  "left": "A sinistra",
+  "top": "In alto",
+  "pinned": "Mostra sempre il pannello account",
+  "anim": "Animazioni",
+  "off": "Disattivate",
+  "fast": "Veloci",
+  "normal": "Normali",
+  "slow": "Lente",
+  "background": "Immagine di sfondo personale",
+  "remove": "Rimuovi",
+  "dim": "Oscuramento",
+  "tooBig": "Impossibile salvare l’immagine.",
+  "compact": "Home compatta",
+  "save": "Salva",
+  "presetName": "Nome del modello",
+  "share": "Condividi design",
+  "copy": "Copia codice",
+  "copied": "Copiato",
+  "paste": "Incolla qui il codice",
+  "import": "Importa",
+  "badCode": "Il codice non è valido.",
+  "reset": "Ripristina tutto",
+  "edit": "Modifica home",
+  "done": "Fatto",
+  "add": "Aggiungi",
+  "play": "Gioca",
+  "lastPlayed": "Ultima partita",
+  "noInstance": "Ancora nessuna istanza. Crea la prima.",
+  "hero": "Continua a giocare",
+  "instances": "Le tue istanze",
+  "note": "Promemoria",
+  "clock": "Orologio",
+  "notePlaceholder": "Coordinate, piani, qualsiasi cosa …",
+  "earlier": "Sposta prima",
+  "later": "Sposta dopo",
+  "home": "Home",
+  "discover": "Esplora",
+  "skins": "Skin",
+  "shots": "Screenshot",
+  "create": "Nuova",
+  "settings": "Impostazioni",
+  "account": "Account",
+  "close": "Chiudi",
+  "translated": "tradotto",
+  "restartHint": "Il client si riavvia per applicare la lingua.",
+  "preset_signal": "Rosso segnale",
+  "preset_night": "Turno di notte",
+  "preset_evening": "Dopo il lavoro",
+  "preset_blocks": "Mondo a blocchi",
+  "theme_coal": "Carbone",
+  "theme_midnight": "Mezzanotte",
+  "theme_graphite": "Grafite",
+  "theme_forest": "Foresta",
+  "font_angular": "Spigoloso",
+  "font_standard": "Standard",
+  "font_terminal": "Terminale",
+  "font_classic": "Classico",
+  "font_comic": "Comic",
+  "legal": "Note legali",
+  "legalNotOfficial": "Arbeitslosenclient è un launcher di terze parti non ufficiale, non affiliato a Modrinth (Rinth, Inc.), Mojang o Microsoft. NON È UN PRODOTTO UFFICIALE DI MINECRAFT.",
+  "legalContent": "Mod, modpack, pacchetti di risorse e shader sono forniti tramite l’API di Modrinth. Appartengono ai rispettivi autori; controlla la licenza di ogni progetto.",
+  "legalLicense": "Basato sul codice sorgente di Modrinth App, modificato e distribuito con licenza GPL-3.0. Senza garanzia.",
+  "source": "Codice sorgente"
+}'''
+STUDIO["locales/ja-JP.json"] = r'''{
+  "_name": "日本語",
+  "studio": "デザインスタジオ",
+  "language": "言語",
+  "presets": "プリセット",
+  "theme": "背景色",
+  "accent": "アクセントカラー",
+  "corners": "角",
+  "cut": "カット",
+  "block": "四角",
+  "soft": "やわらか",
+  "round": "丸",
+  "font": "フォント",
+  "scale": "画面の大きさ",
+  "nav": "ナビゲーションの位置",
+  "bottom": "下",
+  "left": "左",
+  "top": "上",
+  "pinned": "アカウントパネルを常に表示",
+  "anim": "アニメーション",
+  "off": "オフ",
+  "fast": "速い",
+  "normal": "標準",
+  "slow": "遅い",
+  "background": "背景画像を設定",
+  "remove": "削除",
+  "dim": "暗さ",
+  "tooBig": "画像を保存できませんでした。",
+  "compact": "コンパクトなホーム",
+  "save": "保存",
+  "presetName": "プリセット名",
+  "share": "デザインを共有",
+  "copy": "コードをコピー",
+  "copied": "コピーしました",
+  "paste": "ここにコードを貼り付け",
+  "import": "読み込む",
+  "badCode": "コードが正しくありません。",
+  "reset": "すべて初期化",
+  "edit": "ホームを編集",
+  "done": "完了",
+  "add": "追加",
+  "play": "プレイ",
+  "lastPlayed": "最後のプレイ",
+  "noInstance": "インスタンスがまだありません。最初の一つを作りましょう。",
+  "hero": "続きをプレイ",
+  "instances": "インスタンス",
+  "note": "メモ",
+  "clock": "時計",
+  "notePlaceholder": "座標や計画など何でも……",
+  "earlier": "前へ移動",
+  "later": "後ろへ移動",
+  "home": "ホーム",
+  "discover": "探す",
+  "skins": "スキン",
+  "shots": "スクリーンショット",
+  "create": "新規",
+  "settings": "設定",
+  "account": "アカウント",
+  "close": "閉じる",
+  "translated": "翻訳済み",
+  "restartHint": "言語を適用するためクライアントを再起動します。",
+  "preset_signal": "シグナルレッド",
+  "preset_night": "夜勤",
+  "preset_evening": "仕事終わり",
+  "preset_blocks": "ブロックの世界",
+  "theme_coal": "石炭",
+  "theme_midnight": "真夜中",
+  "theme_graphite": "グラファイト",
+  "theme_forest": "森",
+  "font_angular": "角ばった",
+  "font_standard": "標準",
+  "font_terminal": "ターミナル",
+  "font_classic": "クラシック",
+  "font_comic": "コミック",
+  "legal": "法的情報",
+  "legalNotOfficial": "Arbeitslosenclient は非公式のサードパーティ製ランチャーです。Modrinth (Rinth, Inc.)、Mojang、Microsoft とは一切関係ありません。Minecraft の公式製品ではありません。",
+  "legalContent": "Mod、Modpack、リソースパック、シェーダーは Modrinth API を通じて提供されます。権利は各作者にあります。各プロジェクトのライセンスを確認してください。",
+  "legalLicense": "Modrinth App のソースコードを改変したもので、GPL-3.0 で提供されます。無保証です。",
+  "source": "ソースコード"
+}'''
+STUDIO["locales/nl-NL.json"] = r'''{
+  "_name": "Nederlands",
+  "studio": "Ontwerpstudio",
+  "language": "Taal",
+  "presets": "Sjablonen",
+  "theme": "Achtergrondkleur",
+  "accent": "Accentkleur",
+  "corners": "Hoeken",
+  "cut": "Afgesneden",
+  "block": "Blokkig",
+  "soft": "Zacht",
+  "round": "Rond",
+  "font": "Lettertype",
+  "scale": "Grootte van de interface",
+  "nav": "Plaats van de navigatie",
+  "bottom": "Onder",
+  "left": "Links",
+  "top": "Boven",
+  "pinned": "Accountpaneel altijd tonen",
+  "anim": "Animaties",
+  "off": "Uit",
+  "fast": "Snel",
+  "normal": "Normaal",
+  "slow": "Langzaam",
+  "background": "Eigen achtergrondafbeelding",
+  "remove": "Verwijderen",
+  "dim": "Verduisteren",
+  "tooBig": "De afbeelding kon niet worden opgeslagen.",
+  "compact": "Compacte startpagina",
+  "save": "Opslaan",
+  "presetName": "Naam van je sjabloon",
+  "share": "Ontwerp delen",
+  "copy": "Code kopiëren",
+  "copied": "Gekopieerd",
+  "paste": "Plak hier de code",
+  "import": "Importeren",
+  "badCode": "Die code is ongeldig.",
+  "reset": "Alles herstellen",
+  "edit": "Startpagina bewerken",
+  "done": "Klaar",
+  "add": "Toevoegen",
+  "play": "Spelen",
+  "lastPlayed": "Laatst gespeeld",
+  "noInstance": "Nog geen instantie. Maak je eerste.",
+  "hero": "Verder spelen",
+  "instances": "Jouw instanties",
+  "note": "Kladblok",
+  "clock": "Klok",
+  "notePlaceholder": "Coördinaten, plannen, van alles …",
+  "earlier": "Naar voren",
+  "later": "Naar achteren",
+  "home": "Start",
+  "discover": "Ontdekken",
+  "skins": "Skins",
+  "shots": "Screenshots",
+  "create": "Nieuw",
+  "settings": "Instellingen",
+  "account": "Account",
+  "close": "Sluiten",
+  "translated": "vertaald",
+  "restartHint": "De client start opnieuw om de taal toe te passen.",
+  "preset_signal": "Signaalrood",
+  "preset_night": "Nachtdienst",
+  "preset_evening": "Vrije avond",
+  "preset_blocks": "Blokkenwereld",
+  "theme_coal": "Steenkool",
+  "theme_midnight": "Middernacht",
+  "theme_graphite": "Grafiet",
+  "theme_forest": "Bos",
+  "font_angular": "Hoekig",
+  "font_standard": "Standaard",
+  "font_terminal": "Terminal",
+  "font_classic": "Klassiek",
+  "font_comic": "Comic",
+  "legal": "Juridisch",
+  "legalNotOfficial": "Arbeitslosenclient is een onofficiële launcher van derden, niet verbonden met Modrinth (Rinth, Inc.), Mojang of Microsoft. GEEN OFFICIEEL MINECRAFT-PRODUCT.",
+  "legalContent": "Mods, modpacks, resourcepacks en shaders komen via de Modrinth-API. Ze zijn van hun makers; bekijk de licentie op elke projectpagina.",
+  "legalLicense": "Gebaseerd op de broncode van Modrinth App, aangepast en gelicentieerd onder GPL-3.0. Zonder garantie.",
+  "source": "Broncode"
+}'''
+STUDIO["locales/pl-PL.json"] = r'''{
+  "_name": "Polski",
+  "studio": "Studio wyglądu",
+  "language": "Język",
+  "presets": "Szablony",
+  "theme": "Kolor tła",
+  "accent": "Kolor akcentu",
+  "corners": "Narożniki",
+  "cut": "Ścięte",
+  "block": "Kanciaste",
+  "soft": "Łagodne",
+  "round": "Okrągłe",
+  "font": "Czcionka",
+  "scale": "Rozmiar interfejsu",
+  "nav": "Położenie nawigacji",
+  "bottom": "Na dole",
+  "left": "Po lewej",
+  "top": "Na górze",
+  "pinned": "Zawsze pokazuj panel konta",
+  "anim": "Animacje",
+  "off": "Wyłączone",
+  "fast": "Szybkie",
+  "normal": "Normalne",
+  "slow": "Wolne",
+  "background": "Własny obraz tła",
+  "remove": "Usuń",
+  "dim": "Przyciemnienie",
+  "tooBig": "Nie udało się zapisać obrazu.",
+  "compact": "Zwarta strona główna",
+  "save": "Zapisz",
+  "presetName": "Nazwa szablonu",
+  "share": "Udostępnij wygląd",
+  "copy": "Kopiuj kod",
+  "copied": "Skopiowano",
+  "paste": "Wklej tutaj kod",
+  "import": "Importuj",
+  "badCode": "Kod jest nieprawidłowy.",
+  "reset": "Przywróć wszystko",
+  "edit": "Edytuj stronę główną",
+  "done": "Gotowe",
+  "add": "Dodaj",
+  "play": "Graj",
+  "lastPlayed": "Ostatnio grane",
+  "noInstance": "Nie masz jeszcze instancji. Utwórz pierwszą.",
+  "hero": "Graj dalej",
+  "instances": "Twoje instancje",
+  "note": "Notatnik",
+  "clock": "Zegar",
+  "notePlaceholder": "Współrzędne, plany, cokolwiek …",
+  "earlier": "Przesuń wcześniej",
+  "later": "Przesuń później",
+  "home": "Start",
+  "discover": "Odkrywaj",
+  "skins": "Skórki",
+  "shots": "Zrzuty",
+  "create": "Nowa",
+  "settings": "Ustawienia",
+  "account": "Konto",
+  "close": "Zamknij",
+  "translated": "przetłumaczono",
+  "restartHint": "Klient uruchomi się ponownie, aby zastosować język.",
+  "preset_signal": "Czerwień sygnałowa",
+  "preset_night": "Nocna zmiana",
+  "preset_evening": "Po pracy",
+  "preset_blocks": "Świat bloków",
+  "theme_coal": "Węgiel",
+  "theme_midnight": "Północ",
+  "theme_graphite": "Grafit",
+  "theme_forest": "Las",
+  "font_angular": "Kanciasta",
+  "font_standard": "Standardowa",
+  "font_terminal": "Terminal",
+  "font_classic": "Klasyczna",
+  "font_comic": "Comic",
+  "legal": "Informacje prawne",
+  "legalNotOfficial": "Arbeitslosenclient to nieoficjalny launcher zewnętrzny, niezwiązany z Modrinth (Rinth, Inc.), Mojang ani Microsoft. NIE JEST OFICJALNYM PRODUKTEM MINECRAFT.",
+  "legalContent": "Mody, paczki modów, paczki zasobów i shadery pochodzą z API Modrinth. Należą do ich autorów; sprawdź licencję na stronie projektu.",
+  "legalLicense": "Oparty na kodzie źródłowym Modrinth App, zmodyfikowany i objęty licencją GPL-3.0. Bez gwarancji.",
+  "source": "Kod źródłowy"
+}'''
+STUDIO["locales/pt-PT.json"] = r'''{
+  "_name": "Português",
+  "studio": "Estúdio de design",
+  "language": "Idioma",
+  "presets": "Modelos",
+  "theme": "Cor de fundo",
+  "accent": "Cor de destaque",
+  "corners": "Cantos",
+  "cut": "Cortados",
+  "block": "Retos",
+  "soft": "Suaves",
+  "round": "Redondos",
+  "font": "Tipo de letra",
+  "scale": "Tamanho da interface",
+  "nav": "Posição da navegação",
+  "bottom": "Em baixo",
+  "left": "À esquerda",
+  "top": "Em cima",
+  "pinned": "Mostrar sempre o painel da conta",
+  "anim": "Animações",
+  "off": "Desligadas",
+  "fast": "Rápidas",
+  "normal": "Normais",
+  "slow": "Lentas",
+  "background": "Imagem de fundo própria",
+  "remove": "Remover",
+  "dim": "Escurecer",
+  "tooBig": "Não foi possível guardar a imagem.",
+  "compact": "Página inicial compacta",
+  "save": "Guardar",
+  "presetName": "Nome do teu modelo",
+  "share": "Partilhar design",
+  "copy": "Copiar código",
+  "copied": "Copiado",
+  "paste": "Cola o código aqui",
+  "import": "Importar",
+  "badCode": "O código não é válido.",
+  "reset": "Repor tudo",
+  "edit": "Editar página inicial",
+  "done": "Concluído",
+  "add": "Adicionar",
+  "play": "Jogar",
+  "lastPlayed": "Jogado por último",
+  "noInstance": "Ainda não há instâncias. Cria a primeira.",
+  "hero": "Continuar a jogar",
+  "instances": "As tuas instâncias",
+  "note": "Bloco de notas",
+  "clock": "Relógio",
+  "notePlaceholder": "Coordenadas, planos, o que quiseres …",
+  "earlier": "Mover para antes",
+  "later": "Mover para depois",
+  "home": "Início",
+  "discover": "Explorar",
+  "skins": "Skins",
+  "shots": "Capturas",
+  "create": "Nova",
+  "settings": "Definições",
+  "account": "Conta",
+  "close": "Fechar",
+  "translated": "traduzido",
+  "restartHint": "O cliente reinicia para aplicar o idioma.",
+  "preset_signal": "Vermelho sinal",
+  "preset_night": "Turno da noite",
+  "preset_evening": "Fim do expediente",
+  "preset_blocks": "Mundo de blocos",
+  "theme_coal": "Carvão",
+  "theme_midnight": "Meia-noite",
+  "theme_graphite": "Grafite",
+  "theme_forest": "Floresta",
+  "font_angular": "Angular",
+  "font_standard": "Padrão",
+  "font_terminal": "Terminal",
+  "font_classic": "Clássico",
+  "font_comic": "Comic",
+  "legal": "Aviso legal",
+  "legalNotOfficial": "O Arbeitslosenclient é um launcher não oficial de terceiros, sem ligação à Modrinth (Rinth, Inc.), Mojang ou Microsoft. NÃO É UM PRODUTO OFICIAL DO MINECRAFT.",
+  "legalContent": "Os mods, modpacks, pacotes de recursos e shaders são fornecidos pela API da Modrinth. Pertencem aos seus autores; consulta a licença de cada projeto.",
+  "legalLicense": "Baseado no código-fonte da Modrinth App, modificado e licenciado sob GPL-3.0. Sem garantia.",
+  "source": "Código-fonte"
+}'''
+STUDIO["locales/ru-RU.json"] = r'''{
+  "_name": "Русский",
+  "studio": "Студия дизайна",
+  "language": "Язык",
+  "presets": "Шаблоны",
+  "theme": "Цвет фона",
+  "accent": "Цвет акцента",
+  "corners": "Углы",
+  "cut": "Срезанные",
+  "block": "Прямые",
+  "soft": "Мягкие",
+  "round": "Круглые",
+  "font": "Шрифт",
+  "scale": "Размер интерфейса",
+  "nav": "Положение меню",
+  "bottom": "Снизу",
+  "left": "Слева",
+  "top": "Сверху",
+  "pinned": "Всегда показывать панель аккаунта",
+  "anim": "Анимации",
+  "off": "Выключены",
+  "fast": "Быстрые",
+  "normal": "Обычные",
+  "slow": "Медленные",
+  "background": "Свой фон",
+  "remove": "Убрать",
+  "dim": "Затемнение",
+  "tooBig": "Не удалось сохранить изображение.",
+  "compact": "Компактная главная",
+  "save": "Сохранить",
+  "presetName": "Название шаблона",
+  "share": "Поделиться дизайном",
+  "copy": "Копировать код",
+  "copied": "Скопировано",
+  "paste": "Вставьте код сюда",
+  "import": "Импортировать",
+  "badCode": "Неверный код.",
+  "reset": "Сбросить всё",
+  "edit": "Изменить главную",
+  "done": "Готово",
+  "add": "Добавить",
+  "play": "Играть",
+  "lastPlayed": "Последняя игра",
+  "noInstance": "Сборок пока нет. Создайте первую.",
+  "hero": "Продолжить игру",
+  "instances": "Ваши сборки",
+  "note": "Заметки",
+  "clock": "Часы",
+  "notePlaceholder": "Координаты, планы, что угодно …",
+  "earlier": "Переместить раньше",
+  "later": "Переместить позже",
+  "home": "Главная",
+  "discover": "Обзор",
+  "skins": "Скины",
+  "shots": "Снимки",
+  "create": "Создать",
+  "settings": "Настройки",
+  "account": "Аккаунт",
+  "close": "Закрыть",
+  "translated": "переведено",
+  "restartHint": "Клиент перезапустится, чтобы применить язык.",
+  "preset_signal": "Сигнальный красный",
+  "preset_night": "Ночная смена",
+  "preset_evening": "После работы",
+  "preset_blocks": "Блочный мир",
+  "theme_coal": "Уголь",
+  "theme_midnight": "Полночь",
+  "theme_graphite": "Графит",
+  "theme_forest": "Лес",
+  "font_angular": "Угловатый",
+  "font_standard": "Стандартный",
+  "font_terminal": "Терминал",
+  "font_classic": "Классический",
+  "font_comic": "Комикс",
+  "legal": "Правовая информация",
+  "legalNotOfficial": "Arbeitslosenclient — неофициальный сторонний лаунчер, не связанный с Modrinth (Rinth, Inc.), Mojang или Microsoft. НЕ ЯВЛЯЕТСЯ ОФИЦИАЛЬНЫМ ПРОДУКТОМ MINECRAFT.",
+  "legalContent": "Моды, сборки, наборы ресурсов и шейдеры предоставляются через API Modrinth. Они принадлежат авторам; проверяйте лицензию на странице проекта.",
+  "legalLicense": "Основан на исходном коде Modrinth App, изменён и распространяется по лицензии GPL-3.0. Без гарантий.",
+  "source": "Исходный код"
+}'''
+STUDIO["locales/zh-CN.json"] = r'''{
+  "_name": "简体中文",
+  "studio": "设计工作室",
+  "language": "语言",
+  "presets": "预设",
+  "theme": "背景颜色",
+  "accent": "强调色",
+  "corners": "边角",
+  "cut": "切角",
+  "block": "直角",
+  "soft": "柔和",
+  "round": "圆角",
+  "font": "字体",
+  "scale": "界面大小",
+  "nav": "导航位置",
+  "bottom": "底部",
+  "left": "左侧",
+  "top": "顶部",
+  "pinned": "始终显示账户面板",
+  "anim": "动画",
+  "off": "关闭",
+  "fast": "快速",
+  "normal": "正常",
+  "slow": "缓慢",
+  "background": "自定义背景图片",
+  "remove": "移除",
+  "dim": "调暗",
+  "tooBig": "无法保存图片。",
+  "compact": "紧凑首页",
+  "save": "保存",
+  "presetName": "预设名称",
+  "share": "分享设计",
+  "copy": "复制代码",
+  "copied": "已复制",
+  "paste": "在此粘贴代码",
+  "import": "导入",
+  "badCode": "代码无效。",
+  "reset": "全部重置",
+  "edit": "编辑首页",
+  "done": "完成",
+  "add": "添加",
+  "play": "开始游戏",
+  "lastPlayed": "上次游玩",
+  "noInstance": "还没有实例。创建第一个吧。",
+  "hero": "继续游玩",
+  "instances": "你的实例",
+  "note": "便签",
+  "clock": "时钟",
+  "notePlaceholder": "坐标、计划,什么都行……",
+  "earlier": "前移",
+  "later": "后移",
+  "home": "首页",
+  "discover": "发现",
+  "skins": "皮肤",
+  "shots": "截图",
+  "create": "新建",
+  "settings": "设置",
+  "account": "账户",
+  "close": "关闭",
+  "translated": "已翻译",
+  "restartHint": "客户端将重启以应用语言。",
+  "preset_signal": "信号红",
+  "preset_night": "夜班",
+  "preset_evening": "下班时光",
+  "preset_blocks": "方块世界",
+  "theme_coal": "煤炭",
+  "theme_midnight": "午夜",
+  "theme_graphite": "石墨",
+  "theme_forest": "森林",
+  "font_angular": "棱角",
+  "font_standard": "标准",
+  "font_terminal": "终端",
+  "font_classic": "经典",
+  "font_comic": "漫画",
+  "legal": "法律信息",
+  "legalNotOfficial": "Arbeitslosenclient 是非官方第三方启动器,与 Modrinth (Rinth, Inc.)、Mojang 或 Microsoft 无任何关联。非 Minecraft 官方产品。",
+  "legalContent": "模组、整合包、资源包和光影通过 Modrinth API 提供,版权归各自作者所有;请查看各项目页面的许可证。",
+  "legalLicense": "基于 Modrinth App 源代码修改,按 GPL-3.0 许可发布,不提供任何担保。",
+  "source": "源代码"
+}'''
 
 FE = R / "apps/app-frontend/src"
-(FE / "studio").mkdir()
+(FE / "studio/locales").mkdir(parents=True)
 for name, content in STUDIO.items():
-    (FE / "studio" / name).write_text(content)
+    (FE / "studio" / name).write_text(content.replace("__REPO__", REPO))
 
 brand = R / "packages/ui/src/components/brand"
 (brand / "al-mark.png").write_bytes(MARK)
@@ -880,10 +1878,14 @@ sub(splash, f'<h1 class="text-4xl font-extrabold text-contrast">{NAME}</h1>',
     f'<img src="@/studio/mark.png" alt="" style="width: 16rem" /><img src="@/studio/word.png" alt="{NAME}" style="width: 22rem" />')
 
 app = "apps/app-frontend/src/App.vue"
-sub(app, "\tPlayIcon,\n", "\tPaintbrushIcon,\n\tPlayIcon,\n", count=1)
-sub(app, '\t\t\t<NavButton\n\t\t\t\tv-tooltip.right="formatMessage(commonMessages.settingsLabel)"',
-    '\t\t\t<NavButton v-tooltip.right="\'Design-Studio\'" to="/studio">\n\t\t\t\t<PaintbrushIcon />\n\t\t\t</NavButton>\n'
-    '\t\t\t<NavButton\n\t\t\t\tv-tooltip.right="formatMessage(commonMessages.settingsLabel)"')
+sub(app, "import NavButton from '@/components/ui/NavButton.vue'\n",
+    "import NavButton from '@/components/ui/NavButton.vue'\nimport AlDock from '@/studio/Dock.vue'\n")
+sub(app, r'\t\t<div\n\t\t\tclass="app-grid-navbar .*?(\n\t\t<AppTitleBar)',
+    '\t\t<AlDock\n\t\t\tclass="app-grid-navbar bg-bg-raised flex flex-col p-[0.5rem] gap-[0.25rem] w-[--left-bar-width]"\n'
+    '\t\t\t:show-skins="appSettings.showSkinSelectorInSidebar"\n\t\t\t:offline="offline"\n'
+    '\t\t\t:show-shots="!!globalSyncedOptionsQuery.data.value?.screenshots"\n'
+    '\t\t\t@create="installationModal?.show()"\n\t\t\t@settings="settingsActions.openSettings()"\n\t\t>\n'
+    '\t\t\t<suspense><QuickInstanceSwitcher /></suspense>\n\t\t</AlDock>\\1', count=1, regex=True)
 sub("apps/app-frontend/src/routes.js", "\troutes: [\n",
     "\troutes: [\n\t\t{\n\t\t\tpath: '/studio',\n\t\t\tname: 'Design Studio',\n\t\t\tcomponent: () => import('@/studio/StudioPage.vue'),\n\t\t},\n")
 sub("apps/app-frontend/src/main.js", "import router from '@/routes'\n", "import router from '@/routes'\nimport '@/studio/store'\n")
@@ -892,3 +1894,176 @@ lib = "apps/app-frontend/src/features/library/pages/library-page/index.vue"
 sub(lib, "import LibrarySection from './components/LibrarySection.vue'\n",
     "import StudioDashboard from '@/studio/Dashboard.vue'\n\nimport LibrarySection from './components/LibrarySection.vue'\n")
 sub(lib, "\t\t<RecentWorldsList\n", '\t\t<StudioDashboard :instances="recentInstances" />\n\t\t<RecentWorldsList\n')
+
+# --- auch in den gemeinsamen Texten steht der eigene Name
+for p in (R / "packages/ui/src/locales").rglob("*.json"):
+    p.write_text(p.read_text().replace("Modrinth App", NAME))
+
+# --- Eigene Microsoft-Anmeldung. Die Kennung der eigenen Azure-App steht in client-id.txt neben diesem Skript.
+id_file = Path(__file__).resolve().parent / "client-id.txt"
+CLIENT_ID = id_file.read_text(encoding="utf-8-sig").strip() if id_file.exists() else ""
+assert not CLIENT_ID or re.fullmatch(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", CLIENT_ID), \
+    "client-id.txt muss genau die Anwendungs-ID (Client) enthalten, z. B. 12345678-1234-1234-1234-123456789abc"
+if not CLIENT_ID:
+    print("::warning::Keine client-id.txt: Die Microsoft-Anmeldung ist in diesem Build deaktiviert.")
+
+AUTH = "packages/app-lib/src/state/minecraft_auth.rs"
+def block(f, start, end, new):
+    "ersetzt alles ab start bis direkt vor end"
+    p = R / f; s = p.read_text()
+    a = s.index(start); b = s.index(end, a)
+    p.write_text(s[:a] + new + s[b:])
+
+sub(AUTH, 'const MICROSOFT_CLIENT_ID: &str = "00000000402b5328";', f'const MICROSOFT_CLIENT_ID: &str = "{CLIENT_ID}";')
+sub(AUTH, '"https://login.live.com/oauth20_desktop.srf"', '"https://login.microsoftonline.com/common/oauth2/nativeclient"')
+sub(AUTH, '"service::user.auth.xboxlive.com::MBI_SSL"', '''"XboxLive.signin offline_access";
+const AUTHORIZE_URL: &str =
+    "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
+const TOKEN_URL: &str =
+    "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
+const NOT_CONFIGURED: &str = "Microsoft sign-in is not set up yet (client-id.txt is missing). / Die Microsoft-Anmeldung ist noch nicht eingerichtet (client-id.txt fehlt)."''')
+sub(AUTH, '"Modrinth App (support@modrinth.com; https://modrinth.com/app)"', f'"{NAME} (https://github.com/{REPO})"')
+sub(AUTH, '.post("https://login.live.com/oauth20_token.srf")', '.post(TOKEN_URL)')
+
+block(AUTH, '#[tracing::instrument]\npub async fn login_begin(', '#[tracing::instrument]\npub async fn login_finish(', '''#[tracing::instrument(skip(_exec))]
+pub async fn login_begin(
+    _exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
+) -> crate::Result<MinecraftLoginFlow> {
+    if MICROSOFT_CLIENT_ID.is_empty() {
+        return Err(ErrorKind::LauncherError(NOT_CONFIGURED.to_string()).into());
+    }
+
+    let verifier = generate_oauth_challenge();
+    let challenge =
+        BASE64_URL_SAFE_NO_PAD.encode(sha2::Sha256::digest(&verifier));
+    let state = generate_oauth_challenge();
+    let url = Url::parse_with_params(
+        AUTHORIZE_URL,
+        &[
+            ("client_id", MICROSOFT_CLIENT_ID),
+            ("response_type", "code"),
+            ("redirect_uri", AUTH_REPLY_URL),
+            ("response_mode", "query"),
+            ("scope", REQUESTED_SCOPE),
+            ("state", state.as_str()),
+            ("code_challenge", challenge.as_str()),
+            ("code_challenge_method", "S256"),
+            ("prompt", "select_account"),
+        ],
+    )
+    .map_err(|error| ErrorKind::LauncherError(error.to_string()))?;
+
+    Ok(MinecraftLoginFlow {
+        verifier,
+        challenge,
+        session_id: String::new(),
+        auth_request_uri: url.to_string(),
+    })
+}
+
+''')
+
+sub(AUTH, r'''    let \(pair, _\) =\n        DeviceTokenPair::refresh_and_get_device_token\(Utc::now\(\), exec\)\.await\?;\n\n    let oauth_token = oauth_token\(code, &flow\.verifier\)\.await\?;\n.*?let minecraft_token = minecraft_token\(xbox_token\.value\)\.await\?;\n''',
+    '''    let oauth_token = oauth_token(code, &flow.verifier).await?;
+    let user_token =
+        xbox_user_token(&oauth_token.value.access_token).await?;
+    let xsts_token = xsts_authorize(user_token).await?;
+    let minecraft_token = minecraft_token(xsts_token).await?;
+''', count=1, regex=True)
+
+sub(AUTH, r'''        let oauth_token = oauth_refresh\(&self\.refresh_token\)\.await\?;\n.*?let minecraft_token = minecraft_token\(xbox_token\.value\)\.await\?;\n''',
+    '''        if MICROSOFT_CLIENT_ID.is_empty() {
+            return Err(
+                ErrorKind::LauncherError(NOT_CONFIGURED.to_string()).into()
+            );
+        }
+
+        let oauth_token = oauth_refresh(&self.refresh_token).await?;
+        let user_token =
+            xbox_user_token(&oauth_token.value.access_token).await?;
+        let xsts_token = xsts_authorize(user_token).await?;
+        let minecraft_token = minecraft_token(xsts_token).await?;
+''', count=1, regex=True)
+
+block(AUTH, '#[derive(Deserialize)]\n#[serde(rename_all = "PascalCase")]\nstruct RedirectUri {', '#[derive(Deserialize)]\nstruct OAuthToken {', '')
+
+xbox = ""
+for fn, arg, kind, url, step, body in [
+    ("xbox_user_token", "access_token: &str", "", "https://user.auth.xboxlive.com/user/authenticate", "SisuAuthorize", '''{
+                "Properties": {
+                    "AuthMethod": "RPS",
+                    "SiteName": "user.auth.xboxlive.com",
+                    "RpsTicket": format!("d={access_token}"),
+                },
+                "RelyingParty": "http://auth.xboxlive.com",
+                "TokenType": "JWT",
+            }'''),
+    ("xsts_authorize", "user_token: DeviceToken", "", "https://xsts.auth.xboxlive.com/xsts/authorize", "XstsAuthorize", '''{
+                "Properties": {
+                    "SandboxId": "RETAIL",
+                    "UserTokens": [&user_token.token],
+                },
+                "RelyingParty": "rp://api.minecraftservices.com/",
+                "TokenType": "JWT",
+            }'''),
+]:
+    skip = arg.split(":")[0]
+    xbox += f'''#[tracing::instrument(skip({skip}))]
+async fn {fn}(
+    {arg},
+) -> Result<DeviceToken, MinecraftAuthenticationError> {{
+    let res = auth_retry(|| {{
+        INSECURE_REQWEST_CLIENT
+            .post("{url}")
+            .header("Accept", "application/json")
+            .header("x-xbl-contract-version", "1")
+            .json(&json!({body}))
+            .send()
+    }})
+    .await
+    .map_err(|source| MinecraftAuthenticationError::Request {{
+        source,
+        step: MinecraftAuthStep::{step},
+    }})?;
+
+    let status = res.status();
+    let text = res.text().await.map_err(|source| {{
+        MinecraftAuthenticationError::Request {{
+            source,
+            step: MinecraftAuthStep::{step},
+        }}
+    }})?;
+
+    serde_json::from_str(&text).map_err(|source| {{
+        MinecraftAuthenticationError::DeserializeResponse {{
+            source,
+            raw: text,
+            step: MinecraftAuthStep::{step},
+            status_code: status,
+        }}
+    }})
+}}
+
+'''
+block(AUTH, '#[derive(Deserialize, Debug)]\n#[serde(rename_all = "PascalCase")]\nstruct SisuAuthorize {', '#[derive(Deserialize)]\nstruct MinecraftToken {', xbox)
+
+sub(AUTH, '"https://api.minecraftservices.com/launcher/login"', '"https://api.minecraftservices.com/authentication/login_with_xbox"')
+sub(AUTH, '''                "platform": "PC_LAUNCHER",
+                "xtoken": format!("XBL3.0 x={uhs};{token}"),''', '''                "identityToken": format!("XBL3.0 x={uhs};{token}"),''')
+p = R / AUTH
+p.write_text("// Die Geraete-Token-Funktionen bleiben fuer die Datenbank-Umwandlung bestehen.\n#![allow(dead_code)]\n" + p.read_text())
+
+sub("apps/app/src/api/auth.rs", '"https://login.live.com/oauth20_desktop.srf"', '"https://login.microsoftonline.com/common/oauth2/nativeclient"')
+
+# --- keine Discord-Anzeige unter der Kennung von Modrinth
+sub("packages/app-lib/src/state/discord.rs", "if client.connect().is_ok() {", "if false && client.connect().is_ok() {")
+
+# --- Marken-Grafiken von Modrinth durch eigene ersetzen (verlangt deren COPYING.md)
+import base64 as b64
+SVG = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="M9 3h6l6 18h-4l-1.2-4H8.2L7 21H3zm.4 10h5.2L12 6.500z"/></svg>\n'
+for p in (R / "packages/assets/branding").rglob("*"):
+    if p.suffix == ".svg":
+        p.write_text(SVG)
+    elif p.suffix in (".webp", ".png", ".jpg"):
+        icon(256).save(p)
+sub("packages/ui/src/components/project/card/ProjectCard.vue", "https://cdn.modrinth.com/landing-new/landing.webp", "data:image/gif;base64,R0lGODlhAQABAAAAACw=")
